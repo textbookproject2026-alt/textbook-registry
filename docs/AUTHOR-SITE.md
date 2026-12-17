@@ -107,6 +107,26 @@ or the maintainer, else "No reason was recorded."), and `&change=<n>` a proposal
 diff from its pull request. Items labelled `no-credit` or `platform-test` (the
 platform's own tests) are left out. Declined earns nobody credit.
 
+**Reader-item emails: once a day by default (17 Dec 2026).** When a reader opens a
+proposal, note or suggestion, the suggest-edit function calls the author site's
+`/api/internal/notify` with the book and number only; the site reads the item back
+(`mode=item`) and decides who hears about it. Each member chooses on People: **Once a
+day, as a summary** (`members.digest = 1`, the default, existing members too), **Each
+one as it comes** (`digest = 0`), or **No emails** (`notify = 0`). Digest members get a
+row in `digest_queue` (no email, no sending budget). The Worker's five-minute jobs POST
+`/api/internal/digest` (no secret; `DIGEST = "on"` in the function's `wrangler.toml`):
+from `DIGEST_HOUR` local time in `DIGEST_TZ` (the site's `wrangler.toml`: 7,
+Europe/Amsterdam) it sends each member at most one digest per local day, up to 5
+members and 20 item checks a call, 60 digests an hour. Each queued item is read again
+first: closed or gone, it is dropped; nothing still open, no email. `digest_day` is set
+before sending and put back if Resend fails, so it retries. **Urgent** items (the
+reader ticked *This is urgent*; the function labels them `urgent`, colour `b60205`) go
+at once to everyone with emails on, subject *"Urgent: …"*. An email that can't go at
+once (the hour's budget used, or Resend failing) waits for the digest. Because GitHub
+emails an @mention at once, `mentions_off` lists everyone with emails off **or** on the
+digest; after a deploy that changes this, POST `/api/author-sync {"book":"<slug>"}`
+once per book. Migration `0005_digest.sql`.
+
 **Setting it up again** (a new account, say): create the D1 database, put its id in
 `wrangler.toml`, apply `migrations/` (`npx wrangler d1 migrations apply
 c4n-author-members --remote`), and run book-requests' `author-site-mail` workflow to
@@ -196,5 +216,6 @@ Nothing on the author's computer: the sign-in lives in the browser tab.
 | Imports never finish | `book-requests` Actions, `import-chapter`: its token step (the platform App reads `authoring-assistant` while it is private), pandoc download, the registry check |
 | *"The checker couldn't be started"* | the Pages build copied `site/py/` (`py/manifest.json` exists); jsDelivr reachable; the CSP in `author-site/site/_headers` |
 | Publishing refuses | the publish PR's mergeability on GitHub; branch protection (§3) |
+| An author gets no daily digest | their People choice (`members.notify`, `members.digest`) and email; `digest_queue` rows for them; `members.digest_day` (today's date: already handled today); the Worker's `/api/health` cron detail (`digest: …`; absent means `DIGEST` isn't `"on"`); Resend. Closed or deleted items are dropped, and a day with nothing still open sends nothing |
 
 The function's logs name the login and book on every line (`login=… book=…`).
