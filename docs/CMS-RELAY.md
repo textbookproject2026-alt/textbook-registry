@@ -1,5 +1,10 @@
 # The CMS auth relay
 
+> **Not in use (19 Dec 2026).** No book serves the Sveltia CMS (`/admin/`) any more, and the
+> registry no longer has `platform.cms_auth_relay`, `cms_auth_relay_scope` or
+> `portal.cms_host`. The `sveltia-cms-auth` Worker and its OAuth App are left for the
+> platform owner to delete. Kept as a record.
+
 **Audience: the platform owner.** This covers the shared half of the browser
 editor: the Cloudflare Worker that every book's editor signs in through, the
 GitHub OAuth App behind it, and the allowlist that decides which editor pages

@@ -70,7 +70,6 @@ const rolledBack = (b) => {
 const PORTAL = {
   domain: 'portal.example',
   host: { kind: 'static', provider: 'cloudflare-pages', project: 'portal-fixture' },
-  cms_host: 'edit.portal.example',
   book_parent: 'portal.example',
 };
 
@@ -135,7 +134,7 @@ test('unknown schema_version', () => expectFail((r) => { r.schema_version = 2; }
 for (const field of ['slug', 'status', 'title', 'licence', 'maintainer', 'content', 'site', 'annotations', 'suggest_edit', 'cms', 'editions']) {
   test(`required book field: ${field}`, () => expectFail((r) => { delete book(r)[field]; }, `must have required property '${field}'`));
 }
-for (const field of ['suggest_edit_endpoint', 'cms_auth_relay', 'cms_auth_relay_scope', 'edition_extras_repo', 'console_oauth_client_id', 'automation_logins', 'analytics']) {
+for (const field of ['suggest_edit_endpoint', 'edition_extras_repo', 'console_oauth_client_id', 'automation_logins', 'analytics']) {
   test(`required platform field: ${field}`, () => expectFail((r) => { delete r.platform[field]; }, `must have required property '${field}'`));
 }
 test('required content.drafts_branch', () => expectFail((r) => { delete book(r).content.drafts_branch; }, "'drafts_branch'"));
@@ -183,8 +182,6 @@ for (const [where, set, bad] of [
   ['platform.suggest_edit_endpoint', (r, v) => { r.platform.suggest_edit_endpoint = v; }, 'http://suggest-edit-function.vercel.app/api/suggest-edit'],
   ['platform.suggest_edit_endpoint', (r, v) => { r.platform.suggest_edit_endpoint = v; }, 'https://suggest-edit-function.vercel.app/api/suggest-edit?x=1'],
   ['platform.suggest_edit_endpoint', (r, v) => { r.platform.suggest_edit_endpoint = v; }, 'https://user:pw@suggest-edit-function.vercel.app/api'],
-  ['platform.cms_auth_relay', (r, v) => { r.platform.cms_auth_relay = v; }, 'https://sveltia-cms-auth.brandonproject2026.workers.dev/'],
-  ['platform.cms_auth_relay', (r, v) => { r.platform.cms_auth_relay = v; }, 'https://sveltia-cms-auth.brandonproject2026.workers.dev/callback'],
   ['legacy_origins', (r, v) => { book(r).site.legacy_origins = [v]; }, 'bptext2026.xyz'],
   ['legacy_origins', (r, v) => { book(r).site.legacy_origins = [v]; }, 'https://bptext2026.xyz/'],
   ['template_preview', (r, v) => { book(r).editions.template_preview = v; }, 'https://textbook-edition-template.pages.dev:8443'],
@@ -285,9 +282,9 @@ test('a §6c-shaped static book is accepted alongside book one', () => {
   assert.deepEqual(validate(JSON.stringify(r)), []);
 });
 
-test('platform.portal with null cms_host and book_parent is accepted', () => {
+test('platform.portal with null book_parent is accepted', () => {
   const r = real();
-  usePortal(r, { ...PORTAL, cms_host: null, book_parent: null });
+  usePortal(r, { ...PORTAL, book_parent: null });
   assert.deepEqual(validate(JSON.stringify(r)), []);
 });
 
@@ -441,14 +438,10 @@ test('portal domain that is a book\'s alias', () =>
   expectFail((r) => { usePortal(r, { ...PORTAL }); book(r).site.aliases = ['portal.example']; }, 'is also an alias of social-research-methods'));
 test('portal domain that is a legacy origin', () =>
   expectFail((r) => { usePortal(r, { ...PORTAL, domain: 'bptext2026.xyz', book_parent: null }); }, 'is also a legacy origin'));
-test('portal cms host that is a bare platform suffix', () =>
-  expectFail((r) => { usePortal(r, { ...PORTAL, cms_host: 'pages.dev' }); }, 'platform.portal.cms_host pages.dev is a shared platform suffix'));
 test('book hostname two labels under book_parent', () =>
   expectFail((r) => { usePortal(r, { ...PORTAL }); book(r).site.aliases = ['a.b.portal.example']; }, 'more than one label under platform.portal.book_parent'));
 test('book domain two labels under book_parent', () =>
   expectFail((r) => { usePortal(r, { ...PORTAL }); secondBook(r).site.domain = 'www.second.portal.example'; }, 'more than one label under platform.portal.book_parent'));
-test('cms host two labels under book_parent', () =>
-  expectFail((r) => { usePortal(r, { ...PORTAL, cms_host: 'a.edit.portal.example' }); }, 'platform.portal.cms_host a.edit.portal.example is more than one label under'));
 test('a legacy origin under book_parent is exempt from the depth rule', () => {
   const r = real();
   usePortal(r, { ...PORTAL });
@@ -565,7 +558,6 @@ test('platform.pages: on a shared suffix', () => expectFail((r) => { withPortal(
 test('platform.pages: a book\'s domain', () => expectFail((r) => { withPortal(r)[1].domain = DOMAIN; }, `is also site.domain of social-research-methods`));
 test('platform.pages: a book\'s alias', () => expectFail((r) => { withPortal(r); book(r).site.aliases = ['author.portal.example']; }, 'is also an alias of social-research-methods'));
 test('platform.pages: a book\'s project', () => expectFail((r) => { const b = staticBook(r); withPortal(r)[1].host.project = b.site.host.project; }, "is also static-fixture-book's site.host.project"));
-test('platform.pages: the CMS host', () => expectFail((r) => { withPortal(r)[1].domain = 'edit.portal.example'; }, 'is also platform.portal.cms_host'));
 test('platform.pages: the portal entry must match platform.portal', () => expectFail((r) => { withPortal(r)[0].host.project = 'elsewhere'; }, 'must match platform.portal'));
 test('platform.pages: a portal entry with no portal block', () => expectFail((r) => { withPortal(r); delete r.platform.portal; }, 'no platform.portal block'));
 test('platform.pages: another page on the portal\'s domain', () => expectFail((r) => { const p = withPortal(r); p.splice(0, 1); p[0].domain = 'portal.example'; }, "is the portal's"));
@@ -580,4 +572,9 @@ test('members: ids and names only, no duplicates, nothing like an email', () => 
   expectFail((r) => { book(r).members = [{ id: 'm-0123456789', name: 'ann@example.org' }]; }, 'looks like an email address');
   expectFail((r) => { book(r).members = [{ id: 'x-1', name: 'Ann' }]; }, 'members');
   expectFail((r) => { book(r).members = [{ id: 'm-0123456789', name: 'Ann', email: 'a@b.c' }]; }, 'members');
+});
+
+test('the retired Sveltia relay fields are refused', () => {
+  expectFail((r) => { r.platform.cms_auth_relay = 'https://relay.example'; }, 'cms_auth_relay');
+  expectFail((r) => { usePortal(r, { ...PORTAL, cms_host: null }); }, 'cms_host');
 });

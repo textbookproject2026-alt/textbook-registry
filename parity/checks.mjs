@@ -427,8 +427,8 @@ export const checks = [
     when: withCms, extract: once(/^ {2}repo: (\S+)$/m), expect: (r, b) => b.content.repo },
   { id: 'cms.config.drafts-branch', source: 'content', path: 'admin/config.yml', design: 'admin/config.yml backend.branch (D7, load-bearing line)',
     when: withCms, extract: once(/^ {2}branch: (\S+)$/m), expect: (r, b) => b.content.drafts_branch },
-  { id: 'cms.config.auth-relay', source: 'content', path: 'admin/config.yml', design: 'admin/config.yml backend.base_url (D7)',
-    when: withCms, extract: once(/^ {2}base_url: (\S+)$/m), expect: (r) => r.platform.cms_auth_relay },
+  // cms.config.auth-relay was here: the registry dropped platform.cms_auth_relay with the
+  // Sveltia CMS (19 Dec 2026), so there is nothing to compare book one's kept file with.
 
   { id: 'cms.title-comment', source: 'content', path: 'admin/config.yml', design: 'admin/config.yml:1',
     extract: once(/^# Sveltia CMS configuration — (.+) textbook$/m), expect: (r, b) => b.title },
@@ -578,16 +578,7 @@ export const checks = [
   { id: 'extras.readme.template-repo', source: 'edition-extras', path: 'README.md', design: 'README.md:13 (not in §0a)',
     extract: once(/^- \*\*Edition template \(consumer of this repo\):\*\* `([^`]+)`$/m), expect: (r, b) => b.editions.template_repo },
 
-  // ---- CMS auth relay source (a recorded fact, not a constant being replaced) --
-  { id: 'cms-relay.github-scope', source: 'cms-auth-worker', path: 'src/index.js', design: 'sveltia-cms-auth src/index.js (not in §0a)',
-    // Two shapes: the deployed fork hardcodes `scope: 'repo,user'` in the GitHub branch;
-    // newer upstream keeps a `providerScopes.github.default`. Whichever is present.
-    extract: (text) => {
-      const upstream = /github:\s*\{\s*default:\s*'([^']+)'/.exec(text);
-      if (upstream) return { value: upstream[1], line: lineOf(text, upstream.index) };
-      return once(/client_id: GITHUB_CLIENT_ID,\s*scope: '([^']+)'/)(text);
-    },
-    expect: (r) => r.platform.cms_auth_relay_scope },
+  // cms-relay.github-scope was here: platform.cms_auth_relay_scope went with the CMS (19 Dec 2026).
 ];
 
 // Registry values that no repository holds, so parity cannot check them. Printed
@@ -601,6 +592,6 @@ export const unverifiable = [
   { field: 'books[].site.host.builder', where: 'registry-only: quartz-book reads it at build time (BOOK-ONE-TO-QUARTZ §8 step 8), so no repo holds a copy. check-github.mjs proves each builder book can be read anonymously' },
   { field: 'books[].site.host.project (on an obsidian-publish host)', where: 'the Pages project the builder previews a Publish book on (BOOK-ONE-TO-QUARTZ §8 step 7, amended 24 Sep 2026) lives in Cloudflare; the build marker at <project>.pages.dev/.well-known/textbook.json shows it is the one being deployed' },
   { field: 'books[].site.host.paid_by, books[].site.dark, books[].site.aliases', where: 'registry-only (MULTI-BOOK-HOSTING §4b); paid_by is a fact about a subscription, dark is declared by the platform owner, and no repo holds the aliases' },
-  { field: 'platform.portal.host.project, platform.portal.book_parent, platform.portal.cms_host', where: 'the Pages project lives in Cloudflare; book_parent is a convention new-book.mjs reads at run time and validate.mjs enforces; cms_host is null until DESIGN step 5b' },
+  { field: 'platform.portal.host.project, platform.portal.book_parent', where: 'the Pages project lives in Cloudflare; book_parent is a convention new-book.mjs reads at run time and validate.mjs enforces' },
   { field: 'platform.portal.domain', where: "no longer duplicated in a repo: .github/workflows/portal.yml reads it from registry.json at run time (22 Sep 2026). textbook-portal's own README and package.json describe it in prose, which parity does not read" },
 ];

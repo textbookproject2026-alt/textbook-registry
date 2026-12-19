@@ -132,7 +132,6 @@ export function validate(text, { baseText } = {}) {
   const { platform, books } = reg;
 
   checkUrl(errors, 'platform.suggest_edit_endpoint', platform.suggest_edit_endpoint);
-  checkUrl(errors, 'platform.cms_auth_relay', platform.cms_auth_relay, { origin: true });
   if (platform.analytics.plausible) checkUrl(errors, 'platform.analytics.plausible.script_src', platform.analytics.plausible.script_src);
 
   for (const [n, b] of books.entries()) {
@@ -213,8 +212,6 @@ export function validate(text, { baseText } = {}) {
   if (portal) {
     for (const n of named)
       if (n.host === portal.domain) errors.push(`platform.portal.domain ${portal.domain} is also ${n.role} of ${n.slug}; the portal's address is never a book's`);
-    if (portal.cms_host && sharedSuffixOf(portal.cms_host) === portal.cms_host)
-      errors.push(`platform.portal.cms_host ${portal.cms_host} is a shared platform suffix; it must name one exact site`);
 
     // One Pages (or Netlify) project serves one site, so the portal's cannot also be a
     // book's: whichever was bound second would have taken the other's hostname.
@@ -225,7 +222,7 @@ export function validate(text, { baseText } = {}) {
     // <slug>.<book_parent> is covered by Universal SSL; <a>.<b>.<book_parent> is not (§2a).
     // A legacy origin is exempt: it is a hostname the book used to answer on, which the
     // platform may not hold and cannot re-certify. Everything the platform serves today
-    // is in scope, the CMS host included.
+    // is in scope.
     if (portal.book_parent) {
       const under = `.${portal.book_parent}`;
       const tooDeep = (host) => host.endsWith(under) && host.slice(0, -under.length).includes('.');
@@ -233,8 +230,6 @@ export function validate(text, { baseText } = {}) {
       for (const n of named)
         if (n.role !== 'a legacy origin' && tooDeep(n.host))
           errors.push(`${n.slug}: ${n.role} ${n.host} is more than one label under platform.portal.book_parent ${portal.book_parent}; ${why}`);
-      if (portal.cms_host && tooDeep(portal.cms_host))
-        errors.push(`platform.portal.cms_host ${portal.cms_host} is more than one label under platform.portal.book_parent ${portal.book_parent}; ${why}`);
     }
   }
 
@@ -267,7 +262,6 @@ export function validate(text, { baseText } = {}) {
     for (const b of books)
       if (projectOf(b.site.host)?.provider === p.host.provider && b.site.host.project === p.host.project)
         errors.push(`${at}: host.project ${p.host.project} on ${p.host.provider} is also ${b.slug}'s site.host.project; one project serves one site`);
-    if (portal?.cms_host === p.domain) errors.push(`${at}: domain ${p.domain} is also platform.portal.cms_host`);
     if (p.name === 'portal') {
       if (!portal) errors.push(`${at}: there is no platform.portal block for this entry to describe`);
       else if (p.domain !== portal.domain || p.host.provider !== portal.host.provider || p.host.project !== portal.host.project)
