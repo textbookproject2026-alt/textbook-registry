@@ -14,8 +14,6 @@
       "additionalProperties": false,
       "required": [
         "suggest_edit_endpoint",
-        "cms_auth_relay",
-        "cms_auth_relay_scope",
         "edition_extras_repo",
         "console_oauth_client_id",
         "automation_logins",
@@ -23,15 +21,6 @@
       ],
       "properties": {
         "suggest_edit_endpoint": { "$ref": "#/$defs/https_url" },
-        "cms_auth_relay": {
-          "$ref": "#/$defs/https_origin",
-          "description": "Used as Sveltia's backend.base_url, which must have no trailing slash and no /callback."
-        },
-        "cms_auth_relay_scope": {
-          "type": "string",
-          "pattern": "^[a-z:_]+(,[a-z:_]+)*$",
-          "description": "The GitHub OAuth scope the deployed relay requests. A recorded fact, not a setting: the relay decides it, and this records what a contributor's token can do."
-        },
         "edition_extras_repo": { "$ref": "#/$defs/repo" },
         "books_owner": {
           "$ref": "#/$defs/github_login",
@@ -74,7 +63,7 @@
         "portal": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["domain", "host", "cms_host", "book_parent"],
+          "required": ["domain", "host", "book_parent"],
           "description": "The portal that lists every book (MULTI-BOOK-HOSTING §2c, §4b, and the 22 Sep note there for `host`, which §4b did not have). Optional until a portal domain is bought.",
           "properties": {
             "domain": {
@@ -91,10 +80,6 @@
                 "provider": { "$ref": "#/$defs/static_provider" },
                 "project": { "$ref": "#/$defs/project_name" }
               }
-            },
-            "cms_host": {
-              "oneOf": [{ "$ref": "#/$defs/hostname" }, { "type": "null" }],
-              "description": "The shared CMS host, the one exact ALLOWED_DOMAINS entry, once DESIGN step 5b has moved books onto it. null until then."
             },
             "book_parent": {
               "oneOf": [{ "$ref": "#/$defs/hostname" }, { "type": "null" }],

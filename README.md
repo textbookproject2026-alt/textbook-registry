@@ -123,8 +123,6 @@ means the same as its empty value (no aliases, not dark, unknown payer, no porta
 | Field | Meaning |
 |---|---|
 | `suggest_edit_endpoint` | The suggest-edit function's URL, baked into every book's reading site. |
-| `cms_auth_relay` | The CMS OAuth relay's origin, used as Sveltia's `backend.base_url` (no trailing slash, no `/callback`). |
-| `cms_auth_relay_scope` | The GitHub scope the deployed relay actually requests. A recorded fact, not a setting (see below). |
 | `edition_extras_repo` | The repo of Quartz plugins that department editions use. |
 | `console_oauth_client_id` | The retired Mac app's device-flow OAuth App client ID. Nothing reads it since the author site replaced the app (28 Sep 2026); it goes when the app's source is removed. |
 | `pages` | **Optional.** The platform's own pages that call the shared services: each has a `name`, a `domain`, a static `host`, and the `services` it may use (`github-auth`: may sign people in; `author-api`: may call the author endpoints; `request-book`: the request form). The services accept `https://<domain>` and the page's Pages project previews, for those services only. The entry named `portal` must match `portal`; a page's hostname and project belong to nothing else. A new platform page is an entry here, not a code change. |
@@ -367,7 +365,7 @@ against its real source found these differences:
   dashboard derives its public link from this field — so this value and the name
   of the Plausible site have to change together. A registry merge that gets ahead
   of the rename publishes a dead dashboard link at the next weekly rebuild.
-- **`platform.cms_auth_relay_scope` is new: `repo,user`.** The design expected `repo`
+- **(Removed 19 Dec 2026 with the Sveltia CMS: `platform.cms_auth_relay`, `cms_auth_relay_scope` and `portal.cms_host`.)** **`platform.cms_auth_relay_scope` was new: `repo,user`.** The design expected `repo`
   and left this as an open question. The deployed Worker's source
   (`textbookproject2026-alt/sveltia-cms-auth` `src/index.js`, the GitHub branch of
   `handleAuth`) hardcodes `scope: 'repo,user'`, and a live `/auth` request redirects to
